@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StorySpark</title>
+
+<!-- FIREBASE -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+<style>
+body{margin:0;font-family:Arial;background:#0f0f14;color:white;}
+header{background:linear-gradient(90deg,#7f00ff,#00d4ff);padding:15px;text-align:center;font-size:24px;font-weight:bold;}
+nav{display:flex;justify-content:space-around;background:#1a1a22;padding:10px;}
+nav button{background:none;border:none;color:white;font-size:16px;cursor:pointer;}
+.section{display:none;padding:20px;}
+.active{display:block;}
+.card{background:#1a1a22;padding:15px;margin:10px 0;border-radius:10px;}
+textarea,input{width:100%;padding:10px;margin-top:10px;border-radius:8px;border:none;}
+button.post{margin-top:10px;padding:10px;border:none;border-radius:8px;background:#00d4ff;color:black;cursor:pointer;}
+.chat-box{max-height:300px;overflow-y:auto;margin-top:15px;}
+.chat-message{background:#2a2a35;padding:10px;border-radius:10px;margin:5px 0;}
+.badge{display:inline-block;background:#ff0080;padding:5px 10px;border-radius:20px;margin-top:5px;font-size:12px;}
+</style>
+</head>
+
+<body>
+
+<header>🌟 StorySpark</header>
+
+<nav>
+<button onclick="showSection('storyverse')">Storyverse</button>
+<button onclick="showSection('confess')">Confess Cloud</button>
+<button onclick="showSection('talent')">Talent Arena</button>
+</nav>
+
+<!-- STORYVERSE -->
+<div id="storyverse" class="section active">
+<h2>🎭 Storyverse</h2>
+<input id="storyAuthor" placeholder="Nama kamu">
+<textarea id="storyInput" placeholder="Tulis lanjutan cerita..."></textarea>
+<button class="post" onclick="postStory()">Post Episode</button>
+<div id="storyList"></div>
+</div>
+
+<!-- CONFESS -->
+<div id="confess" class="section">
+<h2>💌 Confess Cloud (Chat)</h2>
+<input id="confessName" placeholder="Nama (bebas)">
+<input id="confessInput" placeholder="Tulis pesan...">
+<button class="post" onclick="postConfess()">Kirim</button>
+<div id="confessList" class="chat-box"></div>
+</div>
+
+<!-- TALENT -->
+<div id="talent" class="section">
+<h2>🎨 Talent Arena</h2>
+<input id="talentAuthor" placeholder="Nama kamu">
+<input id="talentTitle" placeholder="Judul karya">
+<textarea id="talentDesc" placeholder="Deskripsi karya"></textarea>
+<button class="post" onclick="postTalent()">Upload</button>
+<div id="talentList"></div>
+</div>
+
+<script>
+/* ========= GANTI DENGAN CONFIG FIREBASE KAMU ========= */
+const firebaseConfig = {
+  apiKey: "API_KEY_KAMU",
+  authDomain: "PROJECT_ID.firebaseapp.com",
+  databaseURL: "https://PROJECT_ID-default-rtdb.firebaseio.com",
+  projectId: "PROJECT_ID",
+  storageBucket: "PROJECT_ID.appspot.com",
+  messagingSenderId: "XXXX",
+  appId: "XXXX"
+};
+/* ===================================================== */
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+/* NAVIGATION */
+function showSection(id){
+  document.querySelectorAll('.section').forEach(sec=>sec.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+/* POST STORY */
+function postStory(){
+  const author = document.getElementById("storyAuthor").value || "Anonim";
+  const text = document.getElementById("storyInput").value;
+  if(text==="") return;
+
+  db.ref("storyverse").push({author, text});
+  document.getElementById("storyInput").value="";
+}
+
+/* POST CONFESS */
+function postConfess(){
+  const name = document.getElementById("confessName").value || "Anonim";
+  const text = document.getElementById("confessInput").value;
+  if(text==="") return;
+
+  db.ref("confess").push({name, text});
+  document.getElementById("confessInput").value="";
+}
+
+/* POST TALENT */
+function postTalent(){
+  const author = document.getElementById("talentAuthor").value || "Anonim";
+  const title = document.getElementById("talentTitle").value;
+  const desc = document.getElementById("talentDesc").value;
+  if(title==="" || desc==="") return;
+
+  const badges = ["🌟 Mind Blown","🔥 Level Pro","🎬 Cinematic","💎 Hidden Talent"];
+  const randomBadge = badges[Math.floor(Math.random()*badges.length)];
+
+  db.ref("talent").push({author, title, desc, badge: randomBadge});
+
+  document.getElementById("talentTitle").value="";
+  document.getElementById("talentDesc").value="";
+}
+
+/* REALTIME LOAD */
+db.ref("storyverse").on("child_added", snap=>{
+  const d = snap.val();
+  const card = document.createElement("div");
+  card.className="card";
+  card.innerHTML = `<b>${d.author}</b><br>${d.text}`;
+  document.getElementById("storyList").prepend(card);
+});
+
+db.ref("confess").on("child_added", snap=>{
+  const d = snap.val();
+  const msg = document.createElement("div");
+  msg.className="chat-message";
+  msg.innerHTML = `<b>${d.name}:</b> ${d.text}`;
+  const box = document.getElementById("confessList");
+  box.appendChild(msg);
+  box.scrollTop = box.scrollHeight;
+});
+
+db.ref("talent").on("child_added", snap=>{
+  const d = snap.val();
+  const card = document.createElement("div");
+  card.className="card";
+  card.innerHTML = `<b>${d.title}</b> - oleh ${d.author}<br>${d.desc}<br><span class="badge">${d.badge}</span>`;
+  document.getElementById("talentList").prepend(card);
+});
+</script>
+
+</body>
+</html>
